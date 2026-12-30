@@ -50,6 +50,10 @@ header img {
 
 }
 
+.timer-display.workSessionCompleted {
+    color: #39804a;
+}
+
 .timer-display.shortBreak,
 .timer-display.longBreak {
     color: #c93636;

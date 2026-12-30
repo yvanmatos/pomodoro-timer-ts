@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, type FormEvent, type RefObject } from 'react'
+import { useState, useEffect, useReducer, type FormEvent } from 'react'
 import tomateImg from './assets/tomato.svg'
 import alarm from './assets/alarm.mp3'
 import './App.css'
@@ -13,6 +13,44 @@ const settingsDefaults = {
   longBreakDuration: 15
 }
 
+type TimerState = {
+  count: number
+  timerType: TimerType
+  workCounter: number
+}
+
+type TimerAction =
+  | { type: "tick" }
+  | { type: "shortBreak"; duration: number }
+  | { type: "longBreak"; duration: number }
+  | { type: "work"; duration: number }
+  | { type: "reset"; duration: number }
+
+function timerReducer(state: TimerState, action: TimerAction): TimerState {
+  switch (action.type) {
+    case "tick":
+      return { ...state, count: Math.max(state.count - 1, 0) }
+    case "shortBreak":
+      return {
+        ...state,
+        count: action.duration,
+        timerType: "shortBreak",
+        workCounter: state.workCounter + 1
+      }
+    case "longBreak":
+      return {
+        ...state,
+        count: action.duration,
+        timerType: "longBreak",
+        workCounter: 0
+      }
+    case "work":
+      return { ...state, count: action.duration, timerType: "work" }
+    case "reset":
+      return { count: action.duration, timerType: "work", workCounter: 0 }
+  }
+}
+
 function Header() {
   return (
     <header>
@@ -23,53 +61,50 @@ function Header() {
 }
 
 function Timer() {
-  const settingsFormRef = useRef<HTMLFormElement | null>(null)
-  const [count, setCount] = useState(workDuration)
+  const [timerState, dispatch] = useReducer(timerReducer, {
+    count: workDuration,
+    timerType: "work",
+    workCounter: 0
+  })
+  const { count, timerType, workCounter } = timerState
   const [error, setError] = useState("")
   const [isRunning, setIsRunning] = useState(false)
-  const [timerType, setTimerType] = useState<TimerType>("work")
   const [workDurationState, setWorkDurationState] = useState(workDuration)
   const [shortBreakDuration, setShortBreakDuration] = useState(5 * 60)
   const [longBreakDuration, setLongBreakDuration] = useState(15 * 60)
-  const [workCounter, setWorkCounter] = useState(0)
-
-  useEffect(() => {
-    if (timerType === "work") return
-
-    const audio = new Audio(alarm)
-    void audio.play().catch(() => {
-      setError("Could not play the alarm. Check your browser's audio permissions.")
-    })
-  }, [timerType])
 
   useEffect(() => {
     if (!isRunning) return
 
     const timer = window.setInterval(() => {
-      setCount(prevCount => {
-        if (prevCount > 1) return prevCount - 1
-
-        if (timerType === "work") {
-          const nextWorkCount = workCounter + 1
-
-          if (nextWorkCount === 4) {
-            setTimerType("longBreak")
-            setWorkCounter(0)
-            return longBreakDuration
-          }
-
-          setTimerType("shortBreak")
-          setWorkCounter(nextWorkCount)
-          return shortBreakDuration
-        }
-
-        setTimerType("work")
-        return workDurationState
-      })
+      dispatch({ type: "tick" })
     }, 1000)
 
     return () => window.clearInterval(timer)
-  }, [isRunning, timerType, workCounter, workDurationState, shortBreakDuration, longBreakDuration])
+  }, [isRunning])
+
+  useEffect(() => {
+    if (count !== 0) return
+
+    const audio = new Audio(alarm)
+    void audio.play().catch(() => {
+      setError("Could not play the alarm. Check your browser's audio permissions.")
+    })
+
+    if (timerType === "work") {
+      const nextWorkCount = workCounter + 1
+
+      if (nextWorkCount === 4) {
+        dispatch({ type: "longBreak", duration: longBreakDuration })
+        return
+      }
+
+      dispatch({ type: "shortBreak", duration: shortBreakDuration })
+      return
+    }
+
+    dispatch({ type: "work", duration: workDurationState })
+  }, [count, timerType, workCounter, workDurationState, shortBreakDuration, longBreakDuration])
 
   const displayCurrentTimeLeft = () => {
     const minutes = Math.floor(count / 60)
@@ -104,12 +139,10 @@ function Timer() {
     }
 
     setIsRunning(false)
-    setTimerType("work")
-    setCount(workDurationValue * 60)
+    dispatch({ type: "reset", duration: workDurationValue * 60 })
     setWorkDurationState(workDurationValue * 60)
     setShortBreakDuration(shortBreakDurationValue * 60)
     setLongBreakDuration(longBreakDurationValue * 60)
-    setWorkCounter(0)
     setError("")
   }
 
@@ -135,28 +168,21 @@ function Timer() {
 
         <button className="reset" onClick={() => {
           setIsRunning(false)
-          setTimerType("work")
-          setWorkCounter(0)
-          setCount(settingsDefaults.workDuration * 60)
-          setWorkDurationState(settingsDefaults.workDuration * 60)
-          setShortBreakDuration(settingsDefaults.shortBreakDuration * 60)
-          setLongBreakDuration(settingsDefaults.longBreakDuration * 60)
-          settingsFormRef.current?.reset()
+          dispatch({ type: "reset", duration: workDurationState })
           setError("")
         }}>Reset</button>
       </div>
-      <Settings formRef={settingsFormRef} onSubmit={handleSubmit} />
+      <Settings onSubmit={handleSubmit} />
     </>
   )
 }
 
-function Settings({ formRef, onSubmit }: {
-  formRef: RefObject<HTMLFormElement | null>
+function Settings({ onSubmit }: {
   onSubmit: (event: FormEvent<HTMLFormElement>) => void
 }) {
   return (
     <>
-      <form ref={formRef} className="settings" onSubmit={onSubmit}>
+      <form className="settings" onSubmit={onSubmit}>
         <legend className="settings-legend">
           <h2>Settings</h2>
         </legend>
