@@ -2,6 +2,7 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+    border: 0;
 }
 
 html {
@@ -23,7 +24,6 @@ header {
     display: flex;
     justify-content: space-evenly;
     align-items: center;
-
     max-width: 430px;
     margin: 50px auto;
 }
@@ -45,11 +45,46 @@ header img {
     font-weight: bold;
 }
 
-#error {
+.timer-display.work {
+    color: #39804a;
+
+}
+
+.timer-display.shortBreak,
+.timer-display.longBreak {
+    color: #c93636;
+
+}
+
+.status-message {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 2rem;
+    margin-top: 0.5rem;
     text-align: center;
+}
+
+.status-message span {
+    padding: 0.4rem 1rem;
+    border-radius: 999px;
     font-weight: 700;
-    font-size: 26px;
+    font-size: 1.25rem;
+}
+
+.status-message.work span {
+    color: #286a39;
+    background-color: #e1f3e5;
+}
+
+.status-message.shortBreak span,
+.status-message.longBreak span {
+    color: #9e2929;
+    background-color: #fbe1e1;
+}
+
+.status-message.error span {
     color: #D61D1D;
+    background-color: #fbe1e1;
 
 }
 
@@ -59,6 +94,9 @@ header img {
     justify-content: space-evenly;
     text-align: center;
     gap: 16px;
+    width: 90%;
+    max-width: 1100px;
+    margin: 0 auto;
 }
 
 .controls button {
@@ -84,13 +122,13 @@ header img {
     background-color: #7C993C ;
 }
 
-.controls .pause {
+.controls .stop {
     background-color: #F43B3B;
 
     transition: background-color 400ms;
 }
 
-.controls .pause:hover {
+.controls .stop:hover {
     background-color: #D61D1D;
 }
 
